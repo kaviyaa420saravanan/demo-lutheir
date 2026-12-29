@@ -163,9 +163,9 @@ const LEVELS = {
       { x: 720, y: 440, radius: 18 },
     ],
     obstacles: [
-      { x: 275, y: 150, radius: 15, range: 45, speed: 1.8, phase: 0 },
-      { x: 420, y: 295, radius: 16, range: 55, speed: 2.0, phase: 1.5 },
-      { x: 570, y: 440, radius: 15, range: 45, speed: 1.6, phase: 3.0 },
+      { x: 275, y: 150, radius: 15, range: 45, speed: 1.8, phase: 0, xRange: 35, xSpeed: 1.3, xPhase: 0.6 },
+      { x: 420, y: 295, radius: 16, range: 55, speed: 2.0, phase: 1.5, xRange: 30, xSpeed: 1.5, xPhase: 2.2 },
+      { x: 570, y: 440, radius: 15, range: 45, speed: 1.6, phase: 3.0, xRange: 40, xSpeed: 1.2, xPhase: 1.1 },
     ],
     stringObstacles: [],
   },
@@ -190,10 +190,10 @@ const LEVELS = {
       { x: 700, y: 140, radius: 18 },
     ],
     obstacles: [
-      { x: 110, y: 310, radius: 15, range: 60, speed: 2.1, phase: 0.4 },
-      { x: 300, y: 300, radius: 16, range: 55, speed: 1.9, phase: 1.2 },
-      { x: 510, y: 310, radius: 16, range: 65, speed: 2.3, phase: 2.1 },
-      { x: 700, y: 300, radius: 15, range: 55, speed: 1.7, phase: 3.3 },
+      { x: 110, y: 310, radius: 15, range: 60, speed: 2.1, phase: 0.4, xRange: 35, xSpeed: 1.4, xPhase: 0.8 },
+      { x: 300, y: 300, radius: 16, range: 55, speed: 1.9, phase: 1.2, xRange: 40, xSpeed: 1.6, xPhase: 2.4 },
+      { x: 510, y: 310, radius: 16, range: 65, speed: 2.3, phase: 2.1, xRange: 35, xSpeed: 1.3, xPhase: 1.7 },
+      { x: 700, y: 300, radius: 15, range: 55, speed: 1.7, phase: 3.3, xRange: 40, xSpeed: 1.5, xPhase: 0.3 },
     ],
     stringObstacles: [
       { axis: "y", x1: 72, x2: 148, basePos: 220, range: 55, speed: 2.2, phase: 0 },
@@ -250,7 +250,13 @@ function resetLevelState() {
   tubePath = cfg.tubePath;
   destination = cfg.destination;
   checkpoints = cfg.checkpoints.map((cp, idx) => ({ ...cp, reached: idx === 0 }));
-  obstacles = cfg.obstacles.map((obs) => ({ ...obs, baseY: obs.y, currentY: obs.y }));
+  obstacles = cfg.obstacles.map((obs) => ({
+    ...obs,
+    baseX: obs.x,
+    baseY: obs.y,
+    currentX: obs.x,
+    currentY: obs.y,
+  }));
   stringObstacles = cfg.stringObstacles.map((s) => ({ ...s, currentPos: s.basePos }));
 
   latestCheckpoint = { x: checkpoints[0].x, y: checkpoints[0].y };
@@ -704,18 +710,18 @@ function drawWindingTube() {
     const pulse = 1 + 0.14 * Math.sin(state.time * 6 + obs.phase);
     const r = obs.radius * pulse;
     ctx.save();
-    const glow = ctx.createRadialGradient(obs.x, obs.currentY, 2, obs.x, obs.currentY, r * 1.9);
+    const glow = ctx.createRadialGradient(obs.currentX, obs.currentY, 2, obs.currentX, obs.currentY, r * 1.9);
     glow.addColorStop(0, "rgba(244, 63, 94, 0.95)");
     glow.addColorStop(0.6, "rgba(225, 29, 72, 0.45)");
     glow.addColorStop(1, "transparent");
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(obs.x, obs.currentY, r * 1.9, 0, Math.PI * 2);
+    ctx.arc(obs.currentX, obs.currentY, r * 1.9, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = "#ffe4e6";
     ctx.beginPath();
-    ctx.arc(obs.x, obs.currentY, r * 0.45, 0, Math.PI * 2);
+    ctx.arc(obs.currentX, obs.currentY, r * 0.45, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   });
@@ -961,7 +967,7 @@ function updatePlayer(dt) {
 
   // Accurate circle-to-circle obstacle collision -> respawn at latest safe checkpoint
   for (const obs of obstacles) {
-    const dist = Math.hypot(player.x - obs.x, player.y - obs.currentY);
+    const dist = Math.hypot(player.x - obs.currentX, player.y - obs.currentY);
     if (dist < player.radius + obs.radius) {
       respawnAtCheckpoint();
       return;
@@ -1060,6 +1066,7 @@ function update(dt) {
     s.currentPos = s.basePos + Math.sin(state.time * s.speed + s.phase) * s.range;
   });
   obstacles.forEach((obs) => {
+    obs.currentX = obs.baseX + Math.sin(state.time * obs.xSpeed + obs.xPhase) * obs.xRange;
     obs.currentY = obs.baseY + Math.sin(state.time * obs.speed + obs.phase) * obs.range;
   });
 
